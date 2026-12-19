@@ -27,18 +27,18 @@
 
 Как запустить локально (через Python)
 
-1. Клонируем репозиторий и заходим в папку:bash
+1. Клонируем репозиторий и заходим в папку:
 git clone https://github.com/alisfateeva-sketch/subscription-tracker-api.git
 cd subscription-tracker-api
-Используйте код с осторожностью.
-2. Создаём виртуальное окружение и ставим зависимости:bash
+
+2. Создаём виртуальное окружение и ставим зависимости:
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-Используйте код с осторожностью.
-3. Запускаем сервер:bash
+
+3. Запускаем сервер:
 uvicorn app.main:app --reload
-Используйте код с осторожностью.
+
 4. Открываем в браузере:
 
 	• Веб-интерфейс: http://127.0.0.1:8000
