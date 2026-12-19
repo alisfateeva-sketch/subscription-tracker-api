@@ -146,11 +146,12 @@
             <span id="list-counter" style="font-size:13px; color:var(--muted);">0 шт.</span>
           </div>
           <div class="cat-bar" id="category-bar"></div>
-          <div class="imp-bar">
+        <div class="imp-bar">
             <button class="imp-btn active" onclick="setImportanceFilter('', this)">Все по важности</button>
             <button class="imp-btn" onclick="setImportanceFilter('essential', this)">Обязательные</button>
-            <button class="imp-btn" onclick="setImportanceFilter('optional', this)">Дополнительные (можно отменить)</button>
+            <button class="imp-btn" onclick="setImportanceFilter('optional', this)">Дополнительные</button>
           </div>
+
           <div class="sub-list" id="subscriptions-list"></div>
         </div>
 
@@ -231,15 +232,21 @@
         <div class="form-group"><label>Стоимость (₽)</label><input type="number" id="f-price" min="1" step="0.01" required placeholder="399" /></div>
         <div class="form-group">
           <label>Период оплаты</label>
-          <select id="f-cycle"><option value="monthly">Раз в месяц</option><option value="yearly">Раз в год</option></select>
+          <select id="f-cycle">
+            <option value="weekly">Раз в неделю</option>
+            <option value="biweekly">Раз в две недели</option>
+            <option value="monthly" selected>Раз в месяц</option>
+            <option value="yearly">Раз в год</option>
+          </select>
         </div>
         <div class="form-group">
           <label>Важность подписки</label>
           <select id="f-importance">
-            <option value="essential">Обязательная (нужна всегда)</option>
-            <option value="optional">Дополнительная (можно пожертвовать)</option>
+            <option value="essential">Обязательная</option>
+            <option value="optional">Дополнительная</option>
           </select>
         </div>
+
         <div class="form-group"><label>Дата следующего списания</label><input type="date" id="f-date" required /></div>
         <div class="modal-actions">
           <button type="button" class="mini-btn" onclick="closeSubModal()">Отмена</button>
@@ -359,7 +366,14 @@
         const impBadge = sub.importance === "essential"
           ? `<span class="badge badge-essential">Обязательная</span>`
           : `<span class="badge badge-optional">Дополнительная</span>`;
-        const cycleText = sub.billing_cycle === "monthly" ? "в месяц" : "в год";
+                const cycleMap = {
+                    weekly: "в неделю",
+                    biweekly: "в 2 недели",
+                    monthly: "в месяц",
+                    yearly: "в год"
+                };
+        const cycleText = cycleMap[sub.billing_cycle] || "в месяц";
+
         return `
           <div class="sub-item">
             <div class="sub-main">
