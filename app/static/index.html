@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Трекер подписок и расходов</title>
+  <style>
+    :root {
+      --bg: #F9F6F1;
+      --surface: #FFFFFF;
+      --surface-soft: #F3EDE4;
+      --border: #E5DDD0;
+      --text: #2B2420;
+      --muted: #786D65;
+      --wine: #6E2538;
+      --wine-hover: #561B2B;
+      --wine-soft: #F6EAEE;
+      --sage: #4D705B;
+      --sage-soft: #E9F1EC;
+      --shadow: 0 8px 24px rgba(43, 36, 32, 0.06);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .nav-wrap {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; color: var(--wine); }
+    .brand-dot { width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(135deg, var(--wine), var(--sage)); }
+    .nav-tabs { display: flex; gap: 8px; background: var(--surface-soft); padding: 5px; border-radius: 14px; }
+    .nav-btn { border: none; background: transparent; padding: 8px 18px; border-radius: 10px; font-size: 14px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .nav-btn.active { background: var(--wine); color: #fff; }
+    .btn-primary { background: var(--wine); color: #fff; border: none; padding: 10px 18px; border-radius: 12px; font-weight: 600; font-size: 14px; cursor: pointer; }
+    .btn-primary:hover { background: var(--wine-hover); }
+        .container { max-width: 1320px; margin: 0 auto; padding: 24px; }
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+    .dashboard-grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 24px; align-items: start; }
+    @media (max-width: 980px) { .dashboard-grid { grid-template-columns: 1fr; } }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+    .card-title { font-size: 17px; font-weight: 700; margin: 0 0 14px 0; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .cat-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .cat-pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-soft); color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer; }
+    .cat-pill.active { background: var(--sage); color: #fff; border-color: var(--sage); }
+    .cat-pill .del-cat { font-size: 14px; opacity: 0.75; padding-left: 2px; }
+    .cat-add-btn { background: transparent; border: 1px dashed var(--wine); color: var(--wine); }
+    .imp-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .imp-btn { border: 1px solid var(--border); background: var(--surface); padding: 5px 12px; border-radius: 10px; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; }
+    .imp-btn.active { border-color: var(--wine); background: var(--wine-soft); color: var(--wine); }
+    .sub-list { display: flex; flex-direction: column; gap: 12px; }
+    .sub-item { border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; background: #FCFBF9; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .sub-main h4 { margin: 0 0 6px 0; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .badge { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
+    .badge-cat { background: var(--surface-soft); color: var(--text); }
+    .badge-essential { background: var(--sage-soft); color: var(--sage); }
+    .badge-optional { background: var(--wine-soft); color: var(--wine); }
+    .sub-meta { font-size: 13px; color: var(--muted); }
+    .sub-right { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+    .sub-price { font-size: 18px; font-weight: 700; color: var(--wine); }
+    .sub-actions { display: flex; gap: 6px; }
+    .mini-btn { border: 1px solid var(--border); background: var(--surface); padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; color: var(--text); }
+    .mini-btn.renew { border-color: var(--sage); color: var(--sage); }
+    .mini-btn.danger { border-color: #E2B8C2; color: var(--wine); }
+        .cal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .cal-nav { display: flex; align-items: center; gap: 8px; }
+    .cal-arrow { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-soft); cursor: pointer; font-weight: 700; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+    .cal-dow { font-size: 11px; font-weight: 700; color: var(--muted); padding-bottom: 4px; }
+    .cal-day { aspect-ratio: 1 / 1; border-radius: 10px; border: 1px solid var(--border); background: #FCFBF9; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 13px; }
+    .cal-day.empty { background: transparent; border-color: transparent; }
+    .cal-day.today { border: 2px solid var(--sage); font-weight: 700; }
+    .cal-day.has-sub { background: var(--wine-soft); border-color: #D8A6B3; color: var(--wine); font-weight: 700; }
+    .cal-dots { display: flex; gap: 2px; margin-top: 2px; }
+    .cal-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--wine); }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 18px; }
+    .kpi-box { border: 1px solid var(--border); border-radius: 14px; padding: 14px; background: #FCFBF9; }
+    .kpi-box.wine { background: var(--wine-soft); border-color: #DFB3BF; }
+    .kpi-box.sage { background: var(--sage-soft); border-color: #BCD3C5; }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 21px; font-weight: 800; margin-top: 4px; }
+    .kpi-box.wine .kpi-val { color: var(--wine); }
+    .kpi-box.sage .kpi-val { color: var(--sage); }
+    .bar-wrap { margin-top: 16px; }
+    .stacked-bar { height: 14px; border-radius: 999px; background: var(--surface-soft); overflow: hidden; display: flex; margin: 8px 0 10px 0; }
+    .bar-legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); }
+    .legend-item { display: flex; align-items: center; gap: 5px; }
+    .legend-swatch { width: 10px; height: 10px; border-radius: 3px; }
+    .big-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; }
+    .big-cal-cell { min-height: 112px; border: 1px solid var(--border); border-radius: 14px; padding: 8px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; }
+    .big-cal-cell.empty { background: transparent; border-color: transparent; }
+    .big-cal-cell.today { border: 2px solid var(--sage); }
+    .big-cal-num { font-weight: 700; font-size: 13px; color: var(--muted); }
+    .big-cal-chip { font-size: 11px; padding: 4px 7px; border-radius: 7px; font-weight: 600; background: var(--wine-soft); color: var(--wine); }
+    .big-cal-chip.essential { background: var(--sage-soft); color: var(--sage); }
+    .charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; }
+    @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+    canvas { width: 100%; height: 260px; display: block; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(43, 36, 32, 0.45); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
+    .modal-backdrop.open { display: flex; }
+    .modal { background: var(--surface); border-radius: 20px; padding: 24px; width: 100%; max-width: 440px; box-shadow: 0 20px 50px rgba(0,0,0,0.18); }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+    .form-group input, .form-group select { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 14px; background: #FCFBF9; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-wrap">
+      <div class="brand"><span class="brand-dot"></span><span>Трекер подписок</span></div>
+      <div class="nav-tabs">
+        <button class="nav-btn active" id="nav-overview" onclick="switchTab('overview', this)">Обзор</button>
+        <button class="nav-btn" id="nav-calendar" onclick="switchTab('calendar', this)">Календарь</button>
+        <button class="nav-btn" id="nav-expenses" onclick="switchTab('expenses', this)">Расходы</button>
+      </div>
+      <button class="btn-primary" onclick="openSubModal()">+ Новая подписка</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section id="tab-overview" class="view-section active">
+      <div class="dashboard-grid">
+        <div class="card">
+          <div class="card-title">
+            <span>Мои подписки</span>
+            <span id="list-counter" style="font-size:13px; color:var(--muted);">0 шт.</span>
+          </div>
+          <div class="cat-bar" id="category-bar"></div>
+          <div class="imp-bar">
+            <button class="imp-btn active" onclick="setImportanceFilter('', this)">Все по важности</button>
+            <button class="imp-btn" onclick="setImportanceFilter('essential', this)">Обязательные</button>
+            <button class="imp-btn" onclick="setImportanceFilter('optional', this)">Дополнительные (можно отменить)</button>
+          </div>
+          <div class="sub-list" id="subscriptions-list"></div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="cal-header">
+              <div class="cal-nav">
+                <button class="cal-arrow" onclick="changeMonth(-1)">‹</button>
+                <strong id="mini-cal-title">Месяц</strong>
+                <button class="cal-arrow" onclick="changeMonth(1)">›</button>
+              </div>
+              <button class="mini-btn" onclick="switchTab('calendar', document.getElementById('nav-calendar'))">Развернуть календарь ⤢</button>
+            </div>
+            <div class="cal-grid" id="mini-cal-grid"></div>
+          </div>
+
+          <div class="card" style="margin-top:20px;">
+            <div class="card-title">
+              <span>Сводка расходов</span>
+              <button class="mini-btn" onclick="switchTab('expenses', document.getElementById('nav-expenses'))">Графики →</button>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi-box wine"><div class="kpi-label">Траты в месяц</div><div class="kpi-val" id="kpi-month">0 ₽</div></div>
+              <div class="kpi-box sage"><div class="kpi-label">Прогноз на год</div><div class="kpi-val" id="kpi-year">0 ₽</div></div>
+              <div class="kpi-box"><div class="kpi-label">Обязательные (в мес.)</div><div class="kpi-val" id="kpi-essential" style="color:var(--sage);">0 ₽</div></div>
+              <div class="kpi-box"><div class="kpi-label">Можно отключить (в мес.)</div><div class="kpi-val" id="kpi-optional" style="color:var(--wine);">0 ₽</div></div>
+            </div>
+            <div class="bar-wrap">
+              <div class="kpi-label">Распределение по категориям</div>
+              <div class="stacked-bar" id="category-stacked-bar"></div>
+              <div class="bar-legend" id="category-bar-legend"></div>
+            </div>
+            <div style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border);">
+              <div class="kpi-label" style="margin-bottom:8px;">Ближайшие списания (7 дней)</div>
+              <div id="upcoming-list" style="font-size:13px; color:var(--muted);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="tab-calendar" class="view-section">
+      <div class="card">
+        <div class="cal-header">
+          <div class="cal-nav">
+            <button class="cal-arrow" onclick="changeMonth(-1)">‹</button>
+            <h2 id="big-cal-title" style="margin:0; font-size:20px;">Месяц</h2>
+            <button class="cal-arrow" onclick="changeMonth(1)">›</button>
+          </div>
+          <div style="font-size:13px; color:var(--muted);">
+            <span style="color:var(--sage); font-weight:700;">● Обязательные</span> &nbsp;
+            <span style="color:var(--wine); font-weight:700;">● Дополнительные</span>
+          </div>
+        </div>
+        <div class="big-cal-grid" id="big-cal-grid"></div>
+      </div>
+    </section>
+
+    <section id="tab-expenses" class="view-section">
+      <div class="charts-grid">
+        <div class="card">
+          <div class="card-title">Расходы по категориям (₽ / мес.)</div>
+          <canvas id="chart-categories" width="520" height="260"></canvas>
+        </div>
+        <div class="card">
+          <div class="card-title">Обязательные vs Дополнительные</div>
+          <canvas id="chart-importance" width="520" height="260"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="modal-backdrop" id="sub-modal">
+    <div class="modal">
+      <h3 style="margin-top:0; color:var(--wine);">Добавить подписку</h3>
+      <form onsubmit="submitSubscription(event)">
+        <div class="form-group"><label>Название сервиса</label><input type="text" id="f-name" required placeholder="Например: Яндекс Плюс" /></div>
+        <div class="form-group"><label>Категория</label><select id="f-category"></select></div>
+        <div class="form-group"><label>Стоимость (₽)</label><input type="number" id="f-price" min="1" step="0.01" required placeholder="399" /></div>
+        <div class="form-group">
+          <label>Период оплаты</label>
+          <select id="f-cycle"><option value="monthly">Раз в месяц</option><option value="yearly">Раз в год</option></select>
+        </div>
+        <div class="form-group">
+          <label>Важность подписки</label>
+          <select id="f-importance">
+            <option value="essential">Обязательная (нужна всегда)</option>
+            <option value="optional">Дополнительная (можно пожертвовать)</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Дата следующего списания</label><input type="date" id="f-date" required /></div>
+        <div class="modal-actions">
+          <button type="button" class="mini-btn" onclick="closeSubModal()">Отмена</button>
+          <button type="submit" class="btn-primary">Сохранить</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const API_BASE = "";
+    const PALETTE = ["#6E2538", "#4D705B", "#A64B63", "#769883", "#B98B73", "#3D5A49", "#8E3B52", "#9EB3A6"];
+    const MONTHS_RU = ["Январь","Февраль","Март","Апрель","Май","Июнь","Июль","Август","Сентябрь","Октябрь","Ноябрь","Декабрь"];
+    const DAYS_RU = ["Пн","Вт","Ср","Чт","Пт","Сб","Вс"];
+
+    let allSubscriptions = new Array();
+    let categories = new Array();
+    let selectedCategory = "Все";
+    let selectedImportance = "";
+    let calDate = new Date();
+    let lastSummary = null;
+
+    function fmtRub(val) {
+      return new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 0 }).format(val) + " ₽";
+    }
+
+    function switchTab(tabName, btnEl) {
+      document.querySelectorAll(".view-section").forEach(s => s.classList.remove("active"));
+      document.getElementById("tab-" + tabName).classList.add("active");
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+      if (btnEl) btnEl.classList.add("active");
+      if (tabName === "expenses" && lastSummary) renderCharts(lastSummary);
+    }
+
+    async function loadAll() {
+      const [catRes, subRes, sumRes] = await Promise.all([
+        fetch(`${API_BASE}/categories`),
+        fetch(`${API_BASE}/subscriptions`),
+        fetch(`${API_BASE}/analytics/summary`)
+      ]);
+      categories = await catRes.json();
+      allSubscriptions = await subRes.json();
+      lastSummary = await sumRes.json();
+      renderCategories();
+      renderSubscriptions();
+      renderSummary(lastSummary);
+      renderCalendars();
+      renderCharts(lastSummary);
+    }
+
+    function renderCategories() {
+      const bar = document.getElementById("category-bar");
+      const allCats = ["Все", ...categories];
+      bar.innerHTML = allCats.map(cat => {
+        const isActive = cat === selectedCategory ? "active" : "";
+        const canDelete = cat !== "Все" && cat !== "Другое";
+        const delHtml = canDelete ? `<span class="del-cat" onclick="event.stopPropagation(); deleteCategory('${cat}')">×</span>` : "";
+        return `<button class="cat-pill ${isActive}" onclick="selectCategory('${cat}')">${cat}${delHtml}</button>`;
+      }).join("") + `<button class="cat-pill cat-add-btn" onclick="addCategory()">+ Категория</button>`;
+
+      document.getElementById("f-category").innerHTML = categories.map(c => `<option value="${c}">${c}</option>`).join("");
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategories();
+      renderSubscriptions();
+    }
+
+    function setImportanceFilter(imp, btn) {
+      selectedImportance = imp;
+      document.querySelectorAll(".imp-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      renderSubscriptions();
+    }
+
+    async function addCategory() {
+      const name = prompt("Введите название новой категории:");
+      if (!name || !name.trim()) return;
+      const res = await fetch(`${API_BASE}/categories`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: name.trim() })
+      });
+      if (!res.ok) {
+        const err = await res.json();
+        alert(err.detail || "Не удалось добавить категорию");
+        return;
+      }
+      await loadAll();
+    }
+
+    async function deleteCategory(name) {
+      if (!confirm(`Удалить категорию «${name}»? Подписки перейдут в «Другое».`)) return;
+      await fetch(`${API_BASE}/categories/${encodeURIComponent(name)}`, { method: "DELETE" });
+      if (selectedCategory === name) selectedCategory = "Все";
+      await loadAll();
+    }
+    function renderSubscriptions() {
+      let filtered = [...allSubscriptions];
+      if (selectedCategory !== "Все") {
+        filtered = filtered.filter(s => s.category.toLowerCase() === selectedCategory.toLowerCase());
+      }
+      if (selectedImportance) {
+        filtered = filtered.filter(s => s.importance === selectedImportance);
+      }
+
+      document.getElementById("list-counter").textContent = `${filtered.length} шт.`;
+      const box = document.getElementById("subscriptions-list");
+
+      if (!filtered.length) {
+        box.innerHTML = `<div style="color:var(--muted); text-align:center; padding:24px;">В этой категории пока нет подписок</div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(sub => {
+        const impBadge = sub.importance === "essential"
+          ? `<span class="badge badge-essential">Обязательная</span>`
+          : `<span class="badge badge-optional">Дополнительная</span>`;
+        const cycleText = sub.billing_cycle === "monthly" ? "в месяц" : "в год";
+        return `
+          <div class="sub-item">
+            <div class="sub-main">
+              <h4>
+                <span>${sub.name}</span>
+                <span class="badge badge-cat">${sub.category}</span>
+                ${impBadge}
+              </h4>
+              <div class="sub-meta">Следующее списание: <strong>${sub.next_billing_date}</strong> (${cycleText})</div>
+            </div>
+            <div class="sub-right">
+              <div class="sub-price">${fmtRub(sub.price)}</div>
+              <div class="sub-actions">
+                <button class="mini-btn renew" onclick="renewSub(${sub.id})">Оплачено +</button>
+                <button class="mini-btn" onclick="editPrice(${sub.id}, ${sub.price})">Цена</button>
+                <button class="mini-btn danger" onclick="deleteSub(${sub.id})">Удалить</button>
+              </div>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderSummary(sum) {
+      document.getElementById("kpi-month").textContent = fmtRub(sum.monthly_total);
+      document.getElementById("kpi-year").textContent = fmtRub(sum.yearly_total);
+      document.getElementById("kpi-essential").textContent = fmtRub(sum.essential_monthly);
+      document.getElementById("kpi-optional").textContent = fmtRub(sum.optional_monthly);
+
+      const entries = Object.entries(sum.by_category).sort((a, b) => b[1] - a[1]);
+      const total = entries.reduce((acc, [, v]) => acc + v, 0);
+      const barEl = document.getElementById("category-stacked-bar");
+      const legEl = document.getElementById("category-bar-legend");
+
+      if (!total) {
+        barEl.innerHTML = "";
+        legEl.innerHTML = "Нет данных";
+      } else {
+        barEl.innerHTML = entries.map(([cat, val], idx) => `<div style="width:${(val / total) * 100}%; background:${PALETTE[idx % PALETTE.length]}"></div>`).join("");
+        legEl.innerHTML = entries.map(([cat, val], idx) => `<div class="legend-item"><span class="legend-swatch" style="background:${PALETTE[idx % PALETTE.length]}"></span><span>${cat}: ${fmtRub(val)}</span></div>`).join("");
+      }
+
+      const upEl = document.getElementById("upcoming-list");
+      upEl.innerHTML = !sum.upcoming_within_7_days.length
+        ? "В ближайшие 7 дней списаний нет."
+        : sum.upcoming_within_7_days.map(s => `<div style="display:flex; justify-content:space-between; padding:4px 0;"><span><strong>${s.name}</strong> (${s.next_billing_date})</span><span style="color:var(--wine); font-weight:700;">${fmtRub(s.price)}</span></div>`).join("");
+    }
+
+    function changeMonth(delta) {
+      calDate = new Date(calDate.getFullYear(), calDate.getMonth() + delta, 1);
+      renderCalendars();
+    }
+
+    function renderCalendars() {
+      const year = calDate.getFullYear(), month = calDate.getMonth();
+      const title = `${MONTHS_RU[month]} ${year}`;
+      document.getElementById("mini-cal-title").textContent = title;
+      document.getElementById("big-cal-title").textContent = title;
+
+      let startOffset = new Date(year, month, 1).getDay() - 1;
+      if (startOffset < 0) startOffset = 6;
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayStr = new Date().toISOString().slice(0, 10);
+
+      const byDay = {};
+      allSubscriptions.forEach(s => {
+        const [y, m, d] = s.next_billing_date.split("-").map(Number);
+        if (y === year && m === month + 1) {
+          if (!byDay[d]) byDay[d] = new Array();
+          byDay[d].push(s);
+        }
+      });
+
+      let miniHtml = DAYS_RU.map(d => `<div class="cal-dow">${d}</div>`).join("");
+      for (let i = 0; i < startOffset; i++) miniHtml += `<div class="cal-day empty"></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const subs = byDay[d] || new Array();
+        const cls = ["cal-day", iso === todayStr ? "today" : "", subs.length ? "has-sub" : ""].join(" ");
+        miniHtml += `<div class="${cls}">${d}<div class="cal-dots">${subs.map(() => `<span class="cal-dot"></span>`).join("")}</div></div>`;
+      }
+      document.getElementById("mini-cal-grid").innerHTML = miniHtml;
+
+      let bigHtml = DAYS_RU.map(d => `<div class="cal-dow" style="text-align:center;">${d}</div>`).join("");
+      for (let i = 0; i < startOffset; i++) bigHtml += `<div class="big-cal-cell empty"></div>`;
+      for (let d = 1; d <= daysInMonth; d++) {
+        const iso = `${year}-${String(month + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+        const subs = byDay[d] || new Array();
+        const cls = ["big-cal-cell", iso === todayStr ? "today" : ""].join(" ");
+        bigHtml += `<div class="${cls}"><div class="big-cal-num">${d}</div>${subs.map(s => `<div class="big-cal-chip ${s.importance === 'essential' ? 'essential' : ''}">${s.name} · ${fmtRub(s.price)}</div>`).join("")}</div>`;
+      }
+      document.getElementById("big-cal-grid").innerHTML = bigHtml;
+    }
+    function renderCharts(sum) {
+      const c1 = document.getElementById("chart-categories"), ctx1 = c1.getContext("2d");
+      ctx1.clearRect(0, 0, c1.width, c1.height);
+      const entries = Object.entries(sum.by_category).sort((a, b) => b[1] - a[1]);
+      if (entries.length) {
+        const maxVal = Math.max(...entries.map(e => e[1]), 1), chartH = c1.height - 65;
+        const barW = Math.min(46, (c1.width - 60) / entries.length - 14);
+        entries.forEach(([cat, val], i) => {
+          const h = (val / maxVal) * chartH, x = 40 + i * ((c1.width - 60) / entries.length) + 8, y = 20 + chartH - h;
+          ctx1.fillStyle = PALETTE[i % PALETTE.length]; ctx1.fillRect(x, y, barW, h);
+          ctx1.fillStyle = "#2B2420"; ctx1.font = "bold 11px sans-serif"; ctx1.fillText(Math.round(val) + "₽", x, y - 5);
+          ctx1.fillStyle = "#786D65"; ctx1.font = "11px sans-serif"; ctx1.fillText(cat.slice(0, 9), x, c1.height - 20);
+        });
+      }
+
+      const c2 = document.getElementById("chart-importance"), ctx2 = c2.getContext("2d");
+      ctx2.clearRect(0, 0, c2.width, c2.height);
+      const ess = sum.essential_monthly, opt = sum.optional_monthly, tot = ess + opt;
+      if (tot > 0) {
+        const essAngle = (ess / tot) * Math.PI * 2;
+        ctx2.beginPath(); ctx2.moveTo(140, 135); ctx2.arc(140, 135, 85, -Math.PI / 2, -Math.PI / 2 + essAngle); ctx2.fillStyle = "#4D705B"; ctx2.fill();
+        ctx2.beginPath(); ctx2.moveTo(140, 135); ctx2.arc(140, 135, 85, -Math.PI / 2 + essAngle, -Math.PI / 2 + Math.PI * 2); ctx2.fillStyle = "#6E2538"; ctx2.fill();
+        ctx2.beginPath(); ctx2.arc(140, 135, 48, 0, Math.PI * 2); ctx2.fillStyle = "#FFFFFF"; ctx2.fill();
+        ctx2.fillStyle = "#2B2420"; ctx2.font = "bold 14px sans-serif"; ctx2.fillText("Обязательные:", 260, 105);
+        ctx2.fillStyle = "#4D705B"; ctx2.fillText(`${fmtRub(ess)} (${Math.round((ess / tot) * 100)}%)`, 260, 125);
+        ctx2.fillStyle = "#2B2420"; ctx2.fillText("Дополнительные:", 260, 165);
+        ctx2.fillStyle = "#6E2538"; ctx2.fillText(`${fmtRub(opt)} (${Math.round((opt / tot) * 100)}%)`, 260, 185);
+      }
+    }
+
+    function openSubModal() {
+      document.getElementById("f-date").value = new Date().toISOString().slice(0, 10);
+      document.getElementById("sub-modal").classList.add("open");
+    }
+
+    function closeSubModal() {
+      document.getElementById("sub-modal").classList.remove("open");
+    }
+
+    async function submitSubscription(e) {
+      e.preventDefault();
+      await fetch(`${API_BASE}/subscriptions`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: document.getElementById("f-name").value,
+          category: document.getElementById("f-category").value,
+          price: parseFloat(document.getElementById("f-price").value),
+          billing_cycle: document.getElementById("f-cycle").value,
+          importance: document.getElementById("f-importance").value,
+          next_billing_date: document.getElementById("f-date").value
+        })
+      });
+      e.target.reset();
+      closeSubModal();
+      await loadAll();
+    }
+
+    async function renewSub(id) {
+      await fetch(`${API_BASE}/subscriptions/${id}/renew`, { method: "POST" });
+      await loadAll();
+    }
+
+    async function editPrice(id, oldPrice) {
+      const val = prompt("Введите новую стоимость подписки (₽):", oldPrice);
+      const num = parseFloat(val);
+      if (!val || isNaN(num) || num <= 0) return;
+      await fetch(`${API_BASE}/subscriptions/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ price: num })
+      });
+      await loadAll();
+    }
+
+    async function deleteSub(id) {
+      if (confirm("Удалить эту подписку?")) {
+        await fetch(`${API_BASE}/subscriptions/${id}`, { method: "DELETE" });
+        await loadAll();
+      }
+    }
+
+    loadAll();
+  </script>
+</body>
+</html>

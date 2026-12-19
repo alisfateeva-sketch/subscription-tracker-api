@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Subscription Tracker API",
-    "description": "API для учёта регулярных подписок и расчёта расходов в месяц и год",
-    "version": "1.0.0"
+    "description": "API для учёта регулярных подписок, календаря списаний и аналитики расходов",
+    "version": "1.1.0"
   },
   "paths": {
     "/health": {
@@ -25,6 +25,120 @@
         }
       }
     },
+    "/categories": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "summary": "List Categories",
+        "operationId": "list_categories_categories_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "title": "Response List Categories Categories Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Categories"
+        ],
+        "summary": "Create Category",
+        "operationId": "create_category_categories_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CategoryCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array",
+                  "title": "Response Create Category Categories Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/categories/{category_name}": {
+      "delete": {
+        "tags": [
+          "Categories"
+        ],
+        "summary": "Delete Category",
+        "operationId": "delete_category_categories__category_name__delete",
+        "parameters": [
+          {
+            "name": "category_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Category Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "title": "Response Delete Category Categories  Category Name  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/subscriptions": {
       "get": {
         "tags": [
@@ -40,13 +154,6 @@
             "schema": {
               "anyOf": [
                 {
-                  "enum": [
-                    "музыка",
-                    "кино",
-                    "облако",
-                    "связь",
-                    "другое"
-                  ],
                   "type": "string"
                 },
                 {
@@ -54,6 +161,26 @@
                 }
               ],
               "title": "Category"
+            }
+          },
+          {
+            "name": "importance",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "essential",
+                    "optional"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Importance"
             }
           }
         ],
@@ -209,6 +336,48 @@
         }
       }
     },
+    "/subscriptions/{sub_id}/renew": {
+      "post": {
+        "tags": [
+          "Subscriptions"
+        ],
+        "summary": "Renew Subscription",
+        "operationId": "renew_subscription_subscriptions__sub_id__renew_post",
+        "parameters": [
+          {
+            "name": "sub_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Sub Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Subscription"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/analytics/summary": {
       "get": {
         "tags": [
@@ -233,6 +402,24 @@
   },
   "components": {
     "schemas": {
+      "CategoryCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name",
+            "examples": [
+              "Книги"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CategoryCreate"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -259,16 +446,11 @@
           },
           "category": {
             "type": "string",
-            "enum": [
-              "музыка",
-              "кино",
-              "облако",
-              "связь",
-              "другое"
-            ],
+            "maxLength": 40,
+            "minLength": 1,
             "title": "Category",
             "examples": [
-              "музыка"
+              "Музыка"
             ]
           },
           "price": {
@@ -289,6 +471,18 @@
             "default": "monthly",
             "examples": [
               "monthly"
+            ]
+          },
+          "importance": {
+            "type": "string",
+            "enum": [
+              "essential",
+              "optional"
+            ],
+            "title": "Importance",
+            "default": "essential",
+            "examples": [
+              "essential"
             ]
           },
           "next_billing_date": {
@@ -327,16 +521,11 @@
           },
           "category": {
             "type": "string",
-            "enum": [
-              "музыка",
-              "кино",
-              "облако",
-              "связь",
-              "другое"
-            ],
+            "maxLength": 40,
+            "minLength": 1,
             "title": "Category",
             "examples": [
-              "музыка"
+              "Музыка"
             ]
           },
           "price": {
@@ -357,6 +546,18 @@
             "default": "monthly",
             "examples": [
               "monthly"
+            ]
+          },
+          "importance": {
+            "type": "string",
+            "enum": [
+              "essential",
+              "optional"
+            ],
+            "title": "Importance",
+            "default": "essential",
+            "examples": [
+              "essential"
             ]
           },
           "next_billing_date": {
@@ -396,13 +597,8 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": [
-                  "музыка",
-                  "кино",
-                  "облако",
-                  "связь",
-                  "другое"
-                ]
+                "maxLength": 40,
+                "minLength": 1
               },
               {
                 "type": "null"
@@ -437,6 +633,21 @@
             ],
             "title": "Billing Cycle"
           },
+          "importance": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "essential",
+                  "optional"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Importance"
+          },
           "next_billing_date": {
             "anyOf": [
               {
@@ -467,6 +678,21 @@
             "type": "number",
             "title": "Yearly Total"
           },
+          "essential_monthly": {
+            "type": "number",
+            "title": "Essential Monthly"
+          },
+          "optional_monthly": {
+            "type": "number",
+            "title": "Optional Monthly"
+          },
+          "by_category": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "By Category"
+          },
           "upcoming_within_7_days": {
             "items": {
               "$ref": "#/components/schemas/Subscription"
@@ -480,6 +706,9 @@
           "total_count",
           "monthly_total",
           "yearly_total",
+          "essential_monthly",
+          "optional_monthly",
+          "by_category",
           "upcoming_within_7_days"
         ],
         "title": "SummaryResponse"
