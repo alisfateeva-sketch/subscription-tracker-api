@@ -464,6 +464,8 @@
           "billing_cycle": {
             "type": "string",
             "enum": [
+              "weekly",
+              "biweekly",
               "monthly",
               "yearly"
             ],
@@ -539,6 +541,8 @@
           "billing_cycle": {
             "type": "string",
             "enum": [
+              "weekly",
+              "biweekly",
               "monthly",
               "yearly"
             ],
@@ -623,6 +627,8 @@
               {
                 "type": "string",
                 "enum": [
+                  "weekly",
+                  "biweekly",
                   "monthly",
                   "yearly"
                 ]

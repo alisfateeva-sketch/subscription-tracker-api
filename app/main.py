@@ -249,7 +249,7 @@ def get_summary():
     by_category: dict[str, float] = {}
     upcoming: list[Subscription] = []
 
-        for sub in subscriptions_db.values():
+    for sub in subscriptions_db.values():
         if sub.billing_cycle == "weekly":
             m_price = sub.price * (52 / 12)
             y_price = sub.price * 52
@@ -262,13 +262,14 @@ def get_summary():
         else:
             m_price = sub.price
             y_price = sub.price * 12
-            monthly_total += m_price
+
+        monthly_total += m_price
         yearly_total += y_price
+
         if sub.importance == "essential":
             essential_monthly += m_price
         else:
             optional_monthly += m_price
-
 
         by_category[sub.category] = round(by_category.get(sub.category, 0.0) + m_price, 2)
         if today <= sub.next_billing_date <= week_later:
