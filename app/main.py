@@ -22,7 +22,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-BillingCycle = Literal["monthly", "yearly"]
+BillingCycle = Literal["weekly", "biweekly", "monthly", "yearly"]
 ImportanceType = Literal["essential", "optional"]
 
 DEFAULT_CATEGORIES = [
@@ -72,7 +72,12 @@ class SummaryResponse(BaseModel):
 categories_db: list[str] = []
 subscriptions_db: dict[int, Subscription] = {}
 next_id = 1
+
 def add_period(base_date: date, cycle: BillingCycle) -> date:
+    if cycle == "weekly":
+        return base_date + timedelta(days=7)
+    if cycle == "biweekly":
+        return base_date + timedelta(days=14)
     if cycle == "yearly":
         target_year = base_date.year + 1
         max_day = calendar.monthrange(target_year, base_date.month)[1]
@@ -244,16 +249,26 @@ def get_summary():
     by_category: dict[str, float] = {}
     upcoming: list[Subscription] = []
 
-    for sub in subscriptions_db.values():
-        m_price = sub.price if sub.billing_cycle == "monthly" else sub.price / 12
-        y_price = sub.price * 12 if sub.billing_cycle == "monthly" else sub.price
-        monthly_total += m_price
+        for sub in subscriptions_db.values():
+        if sub.billing_cycle == "weekly":
+            m_price = sub.price * (52 / 12)
+            y_price = sub.price * 52
+        elif sub.billing_cycle == "biweekly":
+            m_price = sub.price * (26 / 12)
+            y_price = sub.price * 26
+        elif sub.billing_cycle == "yearly":
+            m_price = sub.price / 12
+            y_price = sub.price
+        else:
+            m_price = sub.price
+            y_price = sub.price * 12
+            monthly_total += m_price
         yearly_total += y_price
-
         if sub.importance == "essential":
             essential_monthly += m_price
         else:
             optional_monthly += m_price
+
 
         by_category[sub.category] = round(by_category.get(sub.category, 0.0) + m_price, 2)
         if today <= sub.next_billing_date <= week_later:
